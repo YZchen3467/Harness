@@ -1,8 +1,28 @@
-> **實作狀態（2026-11-11）：** 以下保留 [Notion「Personal AI workspace」](https://app.notion.com/p/40eb6099bc5d804892f1e6e62404dfbe) 的「READ example」README 範例原文。它描述的 Copilot、Claude、AneMone、instructions 與 MCP 等項目，尚未全部實作於這個 repository。此 repo 目前可用的 Codex 安裝方式與檔案清單，請見 [README-CODEX.md](README-CODEX.md)；下方範例中不存在的腳本請勿直接執行。
+# AI Customization Prompts
+
+## 在 Windows 安裝 Codex
+
+在 PowerShell 7 開啟此 repo 的根目錄，執行安裝腳本。
+
+~~~powershell
+pwsh -NoProfile -File .\scripts\Install-Codex.ps1
+~~~
+
+腳本會優先建立 junction。若建立失敗且連結位置仍空著，會改用目錄 symbolic link。重跑時會略過已指向正確位置的連結，遇到其他既有路徑則會停止並指出衝突。
+
+| Codex 讀取位置 | 指向此 repo |
+| --- | --- |
+| `~/.agents/skills/explain-it`、`~/.agents/skills/task-dispatch` | `skills/personal-ai/` 下各自的 skill 資料夾 |
+| `~/.codex/skills/<skill-name>` | `skills/matt-pocock/` 下各自的 Matt Pocock skill 資料夾 |
+| `~/.codex/agents` | `agents/codex/`，內含 Implementer 和 Verifier 的 TOML 設定 |
+
+安裝後開啟新的 Codex 工作階段。重跑安裝命令可核對連結，指向正確的項目會顯示 `OK`。Codex 會從上述路徑載入 skills 和 agents。
 
 ---
 
-# AI Customization Prompts
+> **Notion 原始範例**
+>
+> 以下保留 [Personal AI workspace](https://app.notion.com/p/40eb6099bc5d804892f1e6e62404dfbe) 的 README 範例內文，供多工具配置參考。上方步驟和路徑適用於本 repo 的 Codex 安裝。範例中的其他安裝腳本、instructions 與 MCP 設定屬於原始配置構想。
 
 This repository stores customization files for two AI assistants — **VS Code Copilot** and **AneMone (Atlas)** — including **Skills** (capability modules) and **Instructions** (behavioral rules/guidelines). The install scripts also project them for **Claude Code** and **Codex**.
 
