@@ -20,9 +20,9 @@ pwsh -NoProfile -File .\scripts\Install-Codex.ps1
 
 ---
 
-> **Notion 原始範例**
+> **Notion 範例節錄**
 >
-> 以下保留 [Personal AI workspace](https://app.notion.com/p/40eb6099bc5d804892f1e6e62404dfbe) 的 README 範例內文，供多工具配置參考。上方步驟和路徑適用於本 repo 的 Codex 安裝。範例中的其他安裝腳本、instructions 與 MCP 設定屬於原始配置構想。
+> 以下保留 [Personal AI workspace](https://app.notion.com/p/40eb6099bc5d804892f1e6e62404dfbe) 的 README 範例的通用配置說明，供多工具配置參考。上方步驟和路徑適用於本 repo 的 Codex 安裝。範例中的其他安裝腳本、instructions 與 MCP 設定屬於原始配置構想。
 
 This repository stores customization files for two AI assistants — **VS Code Copilot** and **AneMone (Atlas)** — including **Skills** (capability modules) and **Instructions** (behavioral rules/guidelines). The install scripts also project them for **Claude Code** and **Codex**.
 
@@ -153,14 +153,6 @@ Servers configured on Linux (same names in both Linux files):
 | Server | In | Notes |
 |--------|----|-------|
 | `atlassian` | `mcp-config.linux.json` | read-only Jira; token in `~/.mcp-atlassian.env` |
-| `zebu_analytics`, `settings_agent`, `zebu_perf`, `system_rca` | both Linux files | ZeBu HAV autopilot servers, ported from `hav-mcp-gen` output (`.synopsys_autopilot/mcp.json`) |
-
-The ZeBu servers pin the daily build `TD.261101` (`/fs/Release/daily_builds/zebu_nightly/...`),
-which rotates out after a few days — when they stop starting, re-run `hav-mcp-gen` from a newer
-TD and copy the `command` paths over. `system_rca` also sets `SRA_MCP_RELEASE` because the
-wrapper's built-in SRA path (`2026.09-rc1/Y-2026.09`) does not exist. `HAV_AUTOPILOT_DIR` is a
-project path, not a home path, so it is written out literally.
-
 #### ⚠️ Must do on every host
 
 1. **Create the env file that holds your token** — it lives outside the repo and is never linked or committed:
@@ -292,9 +284,6 @@ skills. Use the **absolute** path of `<repo>` on that host:
 // settings.json — Remote Settings on Remote-SSH, User Settings locally
 {
   "chat.agentSkillsLocations": {
-    "<repo>/haps-skill": true,
-    "<repo>/interface-skill": true,
-    "<repo>/eda-skill": true,       // only on hosts that have it (local-only, not in git)
     "<repo>/productivity": true
   }
 }
