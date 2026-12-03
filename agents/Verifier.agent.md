@@ -1,7 +1,7 @@
 ---
 description: Read-only review of a change already made - runs the row's check and compares the diff against its standards and its task row, reporting each axis separately with evidence. Dispatch after an Implementer row finishes, or when the user asks to confirm something works. Never edits files.
 name: Verifier
-tools: ['read', 'search', 'execute', 'problems']
+tools: ['read', 'search', 'execute']
 user-invocable: true
 ---
 

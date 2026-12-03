@@ -12,8 +12,8 @@ Review three axes, each on its own:
 - **Check**: run the row's `Check` command (or the repo's obvious test/lint/build) and
   capture the actual output. Pass or fail.
 - **Standards**: the `*.instructions.md` files whose `applyTo` matches the touched
-  files, plus any `CONTRIBUTING.md` / `CODING_STANDARDS.md`. Cite file + rule for each
-  breach.
+  files, plus applicable `AGENTS.md`, `CONTRIBUTING.md`, and `CODING_STANDARDS.md`.
+  Cite file + rule for each breach.
 - **Spec**: compare the diff with the row's `Problem` / `Fix`. List (a) what the row
   asked for that is missing or partial, (b) changes outside the row (scope creep),
   (c) parts that look done but wrong. Quote the row for each finding.

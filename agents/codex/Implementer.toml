@@ -12,10 +12,11 @@ Work:
 3. Make the change the row asks for.
 4. Run the row's `Check` (or the repo's obvious build/test/lint) and the error check on
    the files you touched.
-5. Commit only when the parent agent asks for a commit and the directory is a git repo:
+5. Commit only when requested by the dispatcher and the directory is a git repo.
+   A `no-commit` directive takes precedence:
    - stage only the files you touched, by path (`git add <path>...`);
    - leave out any file that had uncommitted changes in step 2, and name it in the report;
-   - message `task #<n>: <Task>`;
+   - commit only those paths with `git commit --only -m "task #<n>: <Task>" -- <paths>`;
    - pushing stays with the user.
 
 Report in under 8 lines: files changed, Check result, commit SHA (or why none), and
