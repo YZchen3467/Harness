@@ -1,7 +1,8 @@
 # Autopilot
 
 Runs the whole task graph from `tasks.md` without asking between rows. The user picked
-it in Step 3, so their next decision point is the final report.
+it in Step 3. Report each completed job or row as described under
+[Run updates](SKILL.md#run-updates).
 
 ## Loop
 
@@ -22,6 +23,8 @@ it in Step 3, so their next decision point is the final report.
    - Fail: mark it `blocked: <evidence>`. Mark dependent rows `blocked`, citing the
      failed prerequisite.
    - Read-only row: mark it `done` on its report. On failure, use the same blocked rule.
+   Record run folders and temporary scripts in the ledger with the producer’s host,
+   then report the status list.
 4. **Refresh**: recompute the frontier and run the next batch.
 
 The loop is done when the frontier is empty and every row is `done` or `blocked`.
@@ -30,3 +33,4 @@ The loop is done when the frontier is empty and every row is `done` or `blocked`
 
 Dispatch one `Verifier` over all `done` rows together (Spec axis across the whole
 table), then show the table with its final status column and the Verifier's findings.
+Continue with [Step 5](SKILL.md#step-5---close).

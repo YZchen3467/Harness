@@ -12,11 +12,16 @@ pwsh -NoProfile -File .\scripts\Install-Codex.ps1
 
 | Codex 讀取位置 | 指向此 repo |
 | --- | --- |
-| `~/.agents/skills/explain-it`、`~/.agents/skills/task-dispatch` | `skills/personal-ai/` 下各自的 skill 資料夾 |
+| `~/.agents/skills/explain-it`、`~/.agents/skills/task-dispatch`、`~/.agents/skills/run-reclaim`、`~/.agents/skills/tmp-cleanup` | `skills/personal-ai/` 下各自的 skill 資料夾 |
 | `~/.codex/skills/<skill-name>` | `skills/matt-pocock/` 下各自的 Matt Pocock skill 資料夾 |
 | `~/.codex/agents` | `agents/codex/`，內含 Implementer 和 Verifier 的 TOML 設定 |
 
 安裝後開啟新的 Codex 工作階段。重跑安裝命令可核對連結，指向正確的項目會顯示 `OK`。Codex 會從上述路徑載入 skills 和 agents。
+
+`task-dispatch` 會在 `tasks.md` 記錄各項工作的執行目錄和暫存腳本。
+磁碟清理需在產生檔案的 Linux 主機上執行，見
+[run-reclaim](skills/personal-ai/run-reclaim/SKILL.md) 和
+[tmp-cleanup](skills/personal-ai/tmp-cleanup/SKILL.md)。
 
 ---
 

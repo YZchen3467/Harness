@@ -8,14 +8,33 @@ The table is a **task graph**: the `Dep` column holds its edges, and the **front
 every row whose `Dep` rows are all done. Subagents read their row from `tasks.md`
 through a **context pointer** (path + row number), so the table is the spec.
 
-Use the active host's configured dispatch model and reasoning settings. In Copilot,
-read `~/.copilot/instructions/dispatch-agent-models.instructions.md` if it exists and is
-not in context. In Codex, keep the agent or session defaults unless a supported
-override is configured. Omit fields the dispatch tool does not support.
+**Model routing.** Before dispatching a subagent in Codex, read the Codex section of
+[dispatch-agent-models.instructions.md](../../../instructions/dispatch-agent-models.instructions.md#codex).
+Resolve the link from this skill's repo directory (follow the skill symlink if installed
+that way). If the Codex section is missing, inherit the agent or session defaults. In
+Copilot, use the Copilot section from the instructions already in context, or read
+`~/.copilot/instructions/dispatch-agent-models.instructions.md` if it exists.
 
 A **skill row** names a skill in its `Skill` column. The skill owns how that row is
 done, including which agent runs it; task-dispatch owns the graph, commits, and
 `tasks.md`.
+
+## Task file
+
+Keep `tasks.md` in the workspace root. In a projectless session, use the session
+folder, or `<system temp>/task_record/<YYYYMMDD-HHMM>-<slug>/` when there is no
+session folder. Get the user's choice before replacing a workspace task file
+that still has unfinished rows.
+
+Start the file with the start time and the Goal line. Put the table below them
+and append the run ledger using [LEDGER.md](../run-reclaim/LEDGER.md).
+
+## Run updates
+
+Give every long job its own attached asynchronous command or background agent.
+Ask each job or agent to report its run folders, temporary scripts, and host.
+On completion, report the job or row outcome with evidence, then list every row
+on one line as `#<n> <status>`.
 
 ## Step 0 - Echo
 
@@ -59,8 +78,8 @@ the row, or one the user named.
   Mark a row `(no-commit)` when its files sit outside a git work tree or the user said
   no commit; that row stays uncommitted, by its subagent and by the main context alike.
 
-Write the table to `tasks.md` in the session folder (else the OS temp directory) and
-show it in chat. Done when both copies match.
+Write the table to `tasks.md` as described under [Task file](#task-file) and show
+it in chat with its path. Done when both copies match.
 
 ## Step 3 - Select
 
@@ -92,19 +111,29 @@ its dependents `blocked` with that evidence instead of dispatching them.
    lives in `agents/Implementer.agent.md` and `agents/Verifier.agent.md`; any other
    agent gets it inline: read the row from `tasks.md`, change only that row's files,
    leave committing to the main context, report in under 8 lines what changed and the
-   `Check` result.
+   `Check` result, and any run folders or temporary scripts it created.
 2. After every file-editing row, dispatch `Verifier` on the same row, unless the
    skill's steps already ran it; read-only rows skip it.
 3. A file-editing row passes when all applicable Verifier axes pass. If its agent
    did not commit, use the shared Row commits rule below. Read-only rows never commit.
 4. Report the result in 1-3 lines. Mark a passing row `done`, or a failed row
-   `blocked: <evidence>`, in `tasks.md`.
+   `blocked: <evidence>`, in `tasks.md`. Record run folders and temporary scripts in
+   the ledger with the producer’s host, then report the status list.
 
 When a subagent reports it lacked the tools for its row, do the row in the main
 context if you have the needed access, and report which agent capability was missing.
 
 Done when every row in the chain is marked in `tasks.md` and the new frontier is shown
-to the user.
+to the user. If the frontier is empty, go to Step 5.
+
+## Step 5 - Close
+
+When all rows are terminal or the user ends the task, record the final status
+list in `tasks.md`. If the user ends the task, mark unfinished rows `dropped`.
+
+For entries produced on the current Linux host, follow the
+[run-reclaim procedure](../run-reclaim/SKILL.md) with this task file.
+Leave entries from other or unknown hosts in the ledger for later review.
 
 ## Row commits
 

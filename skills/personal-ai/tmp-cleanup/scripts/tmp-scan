@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# tmp-scan - tag the caller's top-level /tmp entries keep or stale; optionally delete stale ones.
+#   tmp-scan [--days N] [--root DIR]                    print TSV: tag, reason, size_kb, mtime, name
+#   tmp-scan [--days N] [--root DIR] --delete NAME...   delete NAMEs that still tag stale
+# Rules, first match wins:
+#   keep  open        a process of mine has a path under the entry open (fd, cwd, mmap)
+#   keep  listening   a listening unix socket lives at or under the entry
+#   keep  pid-alive   a PID embedded in the name is running
+#   keep  runtime     a known runtime dir that tools recreate on start
+#   keep  record      a task-dispatch task record (task_record*)
+#   keep  whitespace-path a socket path cannot be matched reliably by ss
+#   stale dead-socket a socket with no listener
+#   stale pid-dead    every PID embedded in the name has exited
+#   stale age>Nd      older than N days (default 1)
+#   keep  recent      everything else
+set -u
+
+days=1
+root=/tmp
+delete=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --days) days="$2"; shift 2 ;;
+        --root) root="$2"; shift 2 ;;
+        --delete) delete=1; shift; break ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) echo "tmp-scan: unknown option $1" >&2; exit 2 ;;
+    esac
+done
+root="${root%/}"
+me=$(id -un)
+pid_max=$(cat /proc/sys/kernel/pid_max 2>/dev/null || echo 4194304)
+
+refresh_liveness() {
+    local my_pids p socket_table
+    my_pids=$(ps -u "$me" -o pid=) || return 1
+    socket_table=$(ss -xlH 2>/dev/null) || {
+        echo "tmp-scan: ss could not list listening sockets" >&2
+        return 1
+    }
+    listening=$(printf '%s\n' "$socket_table" | awk '{print $5}' |
+        sed 's/^@//' | grep -F -- "$root/" | sort -u)
+    in_use=$(
+        for p in $my_pids; do
+            readlink "/proc/$p/cwd" 2>/dev/null
+            find "/proc/$p/fd" -maxdepth 1 -type l -printf '%l\n' 2>/dev/null
+            awk '{
+                sub(/^([^[:space:]]+[[:space:]]+){5}/, "")
+                if ($0 ~ /^\//) {
+                    print
+                    if (sub(/ \(deleted\)$/, "")) print
+                }
+            }' "/proc/$p/maps" 2>/dev/null
+        done | grep -F -- "$root/" | sort -u
+    )
+}
+
+has_prefix() {
+    local list="$1" path="$2"
+    [ -n "$list" ] || return 1
+    printf '%s\n' "$list" | TMP_SCAN_PATH="$path" awk '
+        BEGIN { p = ENVIRON["TMP_SCAN_PATH"] }
+        $0 == p || index($0, p "/") == 1 { found = 1; exit }
+        END { exit !found }
+    '
+}
+
+# Digit runs of 3-7 digits delimited by - _ . or the name edge, within pid_max.
+embedded_pids() {
+    printf '%s\n' "$1" | tr '_.-' '\n' |
+        awk -v m="$pid_max" '/^[0-9]{3,7}$/ && $1 > 1 && $1 <= m'
+}
+
+is_runtime() {
+    case "$1" in
+        node-compile-cache|python-languageserver-cancellation|vscode-typescript*|xdg-*|.X11-unix|.ICE-unix) return 0 ;;
+    esac
+    return 1
+}
+
+classify() {
+    local name="$1" path="$root/$1" pids p alive=0
+    if has_prefix "$in_use" "$path"; then echo "keep	open"; return; fi
+    if has_prefix "$listening" "$path"; then echo "keep	listening"; return; fi
+    pids=$(embedded_pids "$name")
+    for p in $pids; do
+        if [ -d "/proc/$p" ]; then alive=1; break; fi
+    done
+    if [ "$alive" = 1 ]; then echo "keep	pid-alive"; return; fi
+    if is_runtime "$name"; then echo "keep	runtime"; return; fi
+    case "$name" in task_record*) echo "keep	record"; return ;; esac
+    # ss separates columns with whitespace, so an exact socket path may be ambiguous.
+    if [[ "$path" = *[[:space:]]* ]]; then printf 'keep\twhitespace-path\n'; return; fi
+    if [ -S "$path" ]; then echo "stale	dead-socket"; return; fi
+    if [ -n "$pids" ]; then echo "stale	pid-dead"; return; fi
+    if [ -n "$(find "$path" -maxdepth 0 -mmin +"$((days * 1440))" 2>/dev/null)" ]; then
+        echo "stale	age>${days}d"; return
+    fi
+    echo "keep	recent"
+}
+
+row() {
+    local name="$1" path="$root/$1" kb mtime
+    kb=$(du -sk "$path" 2>/dev/null | awk '{print $1}')
+    mtime=$(date -r "$path" +%F 2>/dev/null)
+    printf '%s\t%s\t%s\t%s\n' "$(classify "$name")" "${kb:-0}" "${mtime:-?}" "$name"
+}
+
+if [ "$delete" = 1 ]; then
+    [ $# -gt 0 ] || { echo "tmp-scan: --delete needs entry names" >&2; exit 2; }
+    rc=0
+    for name in "$@"; do
+        name="${name#"$root"/}"
+        path="$root/$name"
+        case "$name" in ""|*/*|.|..) printf 'skip\tbad-name\t%s\n' "$name"; rc=1; continue ;; esac
+        if [ ! -e "$path" ] && [ ! -L "$path" ]; then printf 'skip\tmissing\t%s\n' "$name"; continue; fi
+        if [ "$(stat -c %U "$path")" != "$me" ]; then printf 'skip\tnot-owner\t%s\n' "$name"; rc=1; continue; fi
+        refresh_liveness || exit 1
+        tag=$(classify "$name")
+        case "$tag" in
+            stale*)
+                kb=$(du -sk "$path" 2>/dev/null | awk '{print $1}')
+                if rm -rf -- "$path" 2>/dev/null && [ ! -e "$path" ] && [ ! -L "$path" ]; then
+                    printf 'deleted\t%s\t%s\n' "${kb:-0}" "$name"
+                else
+                    printf 'fail\trm-error\t%s\n' "$name"; rc=1
+                fi ;;
+            *) printf 'skip\t%s\t%s\n' "${tag#*	}" "$name" ;;
+        esac
+    done
+    exit $rc
+fi
+
+refresh_liveness || exit 1
+printf 'tag\treason\tsize_kb\tmtime\tname\n'
+find "$root" -mindepth 1 -maxdepth 1 -user "$me" -printf '%f\n' 2>/dev/null | sort |
+    while IFS= read -r name; do row "$name"; done

@@ -34,7 +34,7 @@ function Install-Junction {
     }
 }
 
-foreach ($name in @('explain-it', 'task-dispatch')) {
+foreach ($name in @('explain-it', 'task-dispatch', 'run-reclaim', 'tmp-cleanup')) {
     Install-Junction -Link (Join-Path $userProfileDir ".agents\skills\$name") -Target (Join-Path $repoRoot "skills\personal-ai\$name")
 }
 
